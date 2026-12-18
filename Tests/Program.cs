@@ -35,6 +35,7 @@ internal static partial class Program
     public static int Main(string[] args)
     {
         if (args is ["--mock-uninstall", ..]) return args is ["--mock-uninstall", "示例 程序", "A&B"] ? 38 : 39;
+        if (args is ["--window-probe"]) return WindowProbe();
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         // Let WPF close the remaining test windows and its dispatcher before reporting success.
         app.Startup += (_, _) => app.Shutdown(RunChecks(app, args));
@@ -52,6 +53,16 @@ internal static partial class Program
             SystemTheme.Attach(app, new());
             var root = Path.Combine(AppContext.BaseDirectory, "profiles", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
+            if (args is ["--check-release", var digest])
+            {
+                System.Threading.Tasks.Task.Run(() => CheckPublicRelease(root, digest)).GetAwaiter().GetResult();
+                return 0;
+            }
+            if (args.Contains("--shell-check"))
+            {
+                ShellChecks(args.Contains("--recycle-probe"));
+                return 0;
+            }
             if (args.Contains("--perf")) return Performance(root);
             if (args.Contains("--catalog-perf"))
             {
@@ -66,6 +77,7 @@ internal static partial class Program
 
             if (suite != "desktop")
             {
+                FeatureChecks(root);
                 Profiles(root);
                 CacheChecks(root);
                 Favorites(root);
@@ -74,6 +86,7 @@ internal static partial class Program
             if (suite == "desktop") return 0;
 
             using var controller = CreateController(root);
+            if (args.Contains("--windows")) ProcessChecks(controller);
             UninstallChecks(controller, args.Contains("--windows"));
             Search(controller);
             Places(controller);
@@ -391,6 +404,9 @@ internal static partial class Program
         var dialog = new SettingsDialog(c);
         Check(dialog.VersionLabel.Text.EndsWith(typeof(SettingsDialog).Assembly.GetName().Version!.ToString(3)),
             "settings display the version of the running application");
+        Check(dialog.CheckForUpdatesBox.IsChecked == c.Settings.CheckForUpdates &&
+            dialog.HideDesktopIconsBox.IsChecked == c.Settings.HideDesktopIcons && dialog.Pages.Items.Count == 6,
+            "settings reflect saved desktop and automatic update choices");
         for (var page = 0; page < dialog.Pages.Items.Count; page++)
         {
             dialog.Pages.SelectedIndex = page;

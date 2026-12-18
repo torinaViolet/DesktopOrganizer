@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
-    <Version>2.6.2</Version>
+    <Version>2.7.0</Version>
     <Product>桌面收纳</Product>
     <Description>Windows 桌面文件收纳、应用启动台与快捷底栏</Description>
     <Authors>torinaViolet</Authors>

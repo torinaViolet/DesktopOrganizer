@@ -136,7 +136,7 @@
             <StackPanel x:Name="BatchBar" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0" Height="36" Visibility="Collapsed">
                 <StackPanel.Resources>
                     <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-                        <Setter Property="Padding" Value="10,4"/><Setter Property="Margin" Value="3,0"/>
+                        <Setter Property="Padding" Value="7,4"/><Setter Property="Margin" Value="2,0"/>
                     </Style>
                 </StackPanel.Resources>
                 <TextBlock x:Name="BatchCount" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource Accent}" FontWeight="SemiBold"/>
@@ -146,6 +146,7 @@
                 <Button x:Name="BatchArchive" Content="归档…" Click="ArchiveBatch" Visibility="Collapsed"/>
                 <Button Content="固定" Click="BatchPin"/>
                 <Button Content="隐藏" Click="BatchHide"/>
+                <Button x:Name="BatchRecycle" Content="回收…" Click="RecycleBatch" ToolTip="移入回收站" Foreground="{DynamicResource MenuDanger}" Visibility="Collapsed"/>
                 <Button Content="完成" Click="EndBatch" Foreground="{DynamicResource Accent}"/>
             </StackPanel>
 

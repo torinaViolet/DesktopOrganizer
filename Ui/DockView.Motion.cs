@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
+using DesktopOrganizer.Core;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -100,21 +99,7 @@ public partial class DockView
 
     private static HashSet<string> VisiblePrograms(string[] paths)
     {
-        var names = paths.Select(Path.GetFileNameWithoutExtension).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var process in Process.GetProcesses())
-        {
-            using (process)
-            {
-                try
-                {
-                    if (names.Contains(process.ProcessName) && process.MainWindowHandle != IntPtr.Zero
-                        && process.MainModule?.FileName is { } path) matches.Add(path);
-                }
-                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException) { }
-            }
-        }
-        return matches;
+        return RunningProgram.Find(paths).Select(program => program.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     private void ApplyActivity()

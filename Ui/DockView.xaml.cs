@@ -122,6 +122,7 @@ public partial class DockView : UserControl
         {
             MenuLifetime.Prepare(menu);
             _controller.FillMenu(menu, card);
+            _controller.AddRunningActions(menu, card, RefreshActivity);
         }
     }
 

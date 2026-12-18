@@ -51,7 +51,9 @@ dotnet run --project Tests/DesktopOrganizer.Tests.csproj -c QA -- --windows --do
 
 | 参数 | 检查范围 |
 | --- | --- |
-| `--windows` | 用透明 WPF 窗口验证快捷键、切换、预览和归档。卸载确认流程用测试程序自己模拟卸载器。 |
+| `--windows` | 用透明 WPF 窗口验证快捷键、切换、预览和归档。卸载和关闭进程流程只对测试程序自己启动的子进程执行。 |
+| `--shell-check` | 只读查询 Windows 桌面图标状态。追加 `--recycle-probe` 会创建一个临时文件并实际将它移入系统回收站。 |
+| `--check-release <SHA256>` | 发布后，模拟从旧版查询正式版，下载并核对当前版本的安装包和摘要。不会执行安装包。 |
 | `--dock` | 使用屏幕外的底栏和透明菜单验证画刷、图标复用和前台焦点。 |
 | `--catalog` | 读取本机应用目录、卸载登记和系统图标，验证缓存与刷新。不会启动真实卸载程序。 |
 
@@ -72,6 +74,14 @@ pwsh -File .\Installer\Build.ps1
 ```
 
 脚本读取项目版本，将未签名的 x64 安装包和 SHA-256 校验文件写入 `bin/publish/<版本号>/`。安装目录中的 `DesktopOrganizer-NOTICES.txt` 包含项目许可证、源码地址和运行库声明。可用 `-MakeNsis` 指定编译器路径。使用 `-TestPackage` 可生成隔离安装目录、快捷方式和注册表项的测试包。工作流只构建和检查源码，不会发布安装包。
+
+## 发布正式版
+
+1. 确认 `DesktopOrganizer.csproj` 中使用三段版本号。通过 Windows 检查后，从相同提交打包。用 `-TestPackage` 生成的测试包仅用于本地验证。
+2. 在对应提交上创建 `v主版本.次版本.修订号` 标签和 GitHub Release 草稿。上传 `DesktopOrganizer-<版本号>-Setup-x64.exe` 和同名 `.exe.sha256`。校验文件每行由 64 位十六进制摘要、两个空格和文件名组成。保留 GitHub 自动生成的源码归档。
+3. 核对 GitHub 附件的 SHA-256 和本地构建产物。将正式版标为 Latest 后运行 `dotnet run --project Tests/DesktopOrganizer.Tests.csproj -c Release -- --check-release <SHA256>`，将占位符替换为安装包的实际摘要。
+
+内置更新只检查 `torinaViolet/DesktopOrganizer` 的最新正式版。维护分支或独立发行版时请同步修改 `Core/GitHubUpdates.cs` 的仓库常量、项目元数据和相应测试。
 
 ## 提交改动
 

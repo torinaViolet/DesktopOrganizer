@@ -62,7 +62,7 @@ if ($TestPackage) {
     $defines += "/DTESTROOT=$out"
 } else {
     $out = Join-Path $root "bin\publish\$version"
-    $file = Join-Path $out "桌面收纳-Dock-$version-Setup-x64.exe"
+    $file = Join-Path $out "DesktopOrganizer-$version-Setup-x64.exe"
 }
 $null = [IO.Directory]::CreateDirectory($out)
 & $MakeNsis @defines "/DOUTPUT=$file" (Join-Path $PSScriptRoot 'DesktopOrganizer.nsi') | Out-Host

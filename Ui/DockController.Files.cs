@@ -88,6 +88,51 @@ internal sealed partial class DockController
     internal bool CanArchive(IEnumerable<string> keys) => keys.All(key =>
         VisibleCards().TryGetValue(key, out var card) && card.App.IsDesktopFile);
 
+    internal bool CanRecycle(IEnumerable<string> keys) => !Archiving && keys.All(key =>
+        VisibleCards().TryGetValue(key, out var card) && RecycleItem.Source(card.App, _store.DesktopPath) != null);
+
+    internal async Task<bool> RecycleAsync(string[] keys)
+    {
+        if (_disposed || keys.Length == 0 || !CanRecycle(keys)) return false;
+        var completed = 0;
+        var confirmed = false;
+        try
+        {
+            var paths = keys.Select(k => RecycleItem.Source(VisibleCards()[k].App, _store.DesktopPath)!)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var items = paths.Select(path => RecycleItem.Inspect(path, DirectoryPath, _state.Manual)).ToArray();
+            var summary = items.Length == 1 ? Path.GetFileName(items[0].Path) : $"已选择 {items.Length} 个桌面项目";
+            var dialog = new ConfirmActionDialog(VisiblePanel(), "移入回收站", summary,
+                items.Select(i => (i.Directory ? "文件夹及其内容  " : DockStore.IsAnyShortcut(i.Path) ? "仅快捷方式  " : "") + i.Path).ToArray(),
+                "原件会离开桌面，可在 Windows 回收站还原。无法回收时停止，已移入的项目不会自动移回。", "移入回收站");
+            if (WithDialog(dialog.ShowDialog) != true || _disposed || Archiving) return false;
+            confirmed = Archiving = true;
+            foreach (var item in items)
+            {
+                var favorites = _state.Manual;
+                await AppCatalog.OnShellThread(() => { RecycleBin.Move(item, DirectoryPath, favorites); return true; });
+                completed++;
+            }
+            SetStatus($"已将 {completed} 项移入回收站");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException
+            or System.Runtime.InteropServices.ExternalException or InvalidOperationException or InvalidCastException)
+        {
+            ShowResult((completed == 0 ? "" : $"已移入 {completed} 项，其余操作已停止。\n") + ex.Message,
+                "无法完成回收", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return completed > 0;
+        }
+        finally
+        {
+            if (confirmed)
+            {
+                Archiving = false;
+                await RefreshAsync(silentIfUnchanged: true);
+            }
+        }
+    }
+
     internal bool Archive(string[] keys)
     {
         if (Archiving || keys.Length == 0 || !CanArchive(keys)) return false;

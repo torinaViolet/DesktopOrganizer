@@ -698,6 +698,22 @@ public partial class MainWindow : Window
 
     private void ManagerKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None && _folder is null
+            && !Searching && !(SearchBox.IsKeyboardFocusWithin && SearchBox.Text.Length > 0))
+        {
+            if (IsSelecting && BatchRecycle.IsVisible)
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) RecycleBatch(this, e);
+            }
+            else if (!IsSelecting && _selectedIndex >= 0 && _selectedIndex < _flatCards.Length
+                && _flatCards[_selectedIndex] is AppCard selection && _controller.CanRecycle([selection.App.Key]))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) _ = _controller.RecycleAsync([selection.App.Key]);
+            }
+            return;
+        }
         if (e.Key == Key.Escape)
         {
             if (_folder is not null)

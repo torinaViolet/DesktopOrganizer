@@ -205,6 +205,8 @@ public partial class MainWindow
             child.IsEnabled = _selection.Count > 0;
         BatchArchive.Visibility = _selection.Count > 0 && _controller.CanArchive(_selection)
             ? Visibility.Visible : Visibility.Collapsed;
+        BatchRecycle.Visibility = _selection.Count > 0 && _controller.CanRecycle(_selection)
+            ? Visibility.Visible : Visibility.Collapsed;
         SelectionVisualChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -235,4 +237,9 @@ public partial class MainWindow
     }
 
     private void EndBatch(object sender, RoutedEventArgs e) => ExitSelection();
+
+    private async void RecycleBatch(object sender, RoutedEventArgs e)
+    {
+        if (await _controller.RecycleAsync(_selection.ToArray())) ExitSelection();
+    }
 }

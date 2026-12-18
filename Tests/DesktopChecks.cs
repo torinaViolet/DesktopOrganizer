@@ -122,8 +122,33 @@ internal static partial class Program
         var iconMenu = new ContextMenu();
         controller.FillMenu(iconMenu, first);
         var actions = iconMenu.Items.OfType<MenuItem>().Select(i => (i.Header as TextBlock)?.Text).ToArray();
-        Check(new[] { "加入收藏", "归档到…", "快速预览", "固定到底栏左侧" }.All(actions.Contains) && !actions.Contains("卸载…"),
+        Check(new[] { "加入收藏", "归档到…", "快速预览", "固定到底栏左侧", "移入回收站…", "在当前空间隐藏" }.All(actions.Contains) && !actions.Contains("卸载…"),
             "desktop file actions are separate from app management");
+        Check(controller.CanRecycle([first.App.Key, second.App.Key]) && !controller.CanRecycle([first.App.Key, "missing"]),
+            "only complete, eligible selections can be recycled");
+        Check(RecycleItem.Inspect(doc, store.DirectoryPath, []) is { Directory: false, FileId: > 0 } &&
+            RecycleItem.Inspect(folder, store.DirectoryPath, []).Directory &&
+            Blocked(() => RecycleItem.Inspect(folder, Path.Combine(folder, "data"), [])) &&
+            Blocked(() => RecycleItem.Inspect(@"\\server\share\file", store.DirectoryPath, [])),
+            "identify local files and folders but refuse profile ancestors and network shares");
+        var shortcut = first.App with { IsDesktopFile = false, SourcePath = Path.Combine(desktop, "demo.lnk"), Kind = EntryKind.Application };
+        Check(RecycleItem.Source(shortcut, desktop) == shortcut.SourcePath &&
+            RecycleItem.Source(shortcut with { IsMissing = true }, desktop) == shortcut.SourcePath &&
+            RecycleItem.Source(shortcut with { SourcePath = Path.Combine(root, "demo.lnk") }, desktop) == null &&
+            RecycleItem.Source(first.App with { LaunchPath = Path.Combine(folder, "child") }, desktop) == null &&
+            RecycleItem.Source(first.App with { IsMissing = true }, desktop) == null,
+            "only the personal desktop shortcut itself is eligible, never a target or nested file");
+        var original = RecycleItem.Inspect(doc, store.DirectoryPath, []);
+        var otherPath = Path.Combine(root, "original.docx");
+        File.Move(doc, otherPath);
+        File.Copy(otherPath, doc);
+        Check(original != RecycleItem.Inspect(doc, store.DirectoryPath, []),
+            "a replacement at the same path does not match the reviewed file identity");
+        var confirmation = new ConfirmActionDialog(null, "移入回收站", "2 个桌面项目", [doc, book], "操作前检查路径", "移入回收站");
+        Draw(confirmation.RootCard, 480, 400);
+        Check(confirmation.CancelButton.IsDefault && !confirmation.ConfirmButton.IsDefault && confirmation.Details.Items.Count == 2,
+            "recycle dialog shows the selection and defaults to cancel");
+        confirmation.Close();
         var tile = Find<LauncherTile>(panel.AppRows).First(t => t.DataContext is AppCard a && a.App.Key == first.App.Key);
         void ClickFile(int count)
         {
@@ -145,8 +170,10 @@ internal static partial class Program
             "small windows replace clipped categories with a drop-down");
         Invoke(panel, "ArchiveSelected", panel.ArchiveButton, new RoutedEventArgs());
         Invoke(panel, "SelectAllBatch", panel, new RoutedEventArgs());
-        Check(panel.BatchArchive.Visibility == Visibility.Visible && panel.FileBar.Visibility == Visibility.Collapsed &&
-            panel.BatchBar.ActualWidth <= 504, "multi-select files exposes just one archive action");
+        Draw(panel.RootCard, 600, 480);
+        Check(panel.BatchArchive.Visibility == Visibility.Visible && panel.BatchRecycle.Visibility == Visibility.Visible &&
+            panel.FileBar.Visibility == Visibility.Collapsed && panel.BatchBar.ActualWidth <= 504,
+            "multi-select file actions include archive and recycle in a narrow window");
         Invoke(panel, "ExitSelection");
         panel.TypeFilter.SelectedIndex = 1;
         Draw(panel.RootCard, 940, 625);

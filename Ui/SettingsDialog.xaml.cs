@@ -46,6 +46,10 @@ public partial class SettingsDialog : Window
             AutoStartBox.ToolTip = "请直接运行编译后的 .exe 程序以配置开机自启";
         }
         var settings = controller.Settings;
+        HideDesktopIconsBox.IsChecked = settings.HideDesktopIcons;
+        CheckForUpdatesBox.IsChecked = settings.CheckForUpdates;
+        CurrentVersion.Text = $"当前版本   {GitHubUpdates.Current}  ·  Windows x64";
+        DisplayRelease(controller.Updates.Available);
         PinPanelBox.IsChecked = settings.PinPanelOpen;
         Dark.IsChecked = settings.Theme == Appearance.Dark;
         Light.IsChecked = settings.Theme == Appearance.Light;
@@ -73,6 +77,7 @@ public partial class SettingsDialog : Window
         Closed += (_, _) =>
         {
             _ready = false;
+            _updateRequest?.Cancel();
             if (DialogResult != true) _controller.Preview(null);
         };
     }
@@ -236,6 +241,11 @@ public partial class SettingsDialog : Window
 
     private void Save(object sender, RoutedEventArgs e)
     {
+        if (_updateRequest == null && SaveSettings()) DialogResult = true;
+    }
+
+    private bool SaveSettings()
+    {
         var selectedMonitor = (MonitorBox.SelectedItem as MonitorOption)?.DeviceName;
         var selectedMode = (DockModeBox.SelectedItem as DockModeOption)?.Mode ?? DockDisplayMode.AlwaysOnTop;
         var next = VisualChoices() with
@@ -243,6 +253,8 @@ public partial class SettingsDialog : Window
             Hotkey = _hotkey,
             DockMode = selectedMode,
             Monitor = selectedMonitor,
+            HideDesktopIcons = HideDesktopIconsBox.IsChecked == true,
+            CheckForUpdates = CheckForUpdatesBox.IsChecked == true,
             PinPanelOpen = PinPanelBox.IsChecked == true
         };
         if (!_controller.UpdateSettings(next, "已保存设置", verifyHotkey: _hotkeyEdited))
@@ -250,7 +262,7 @@ public partial class SettingsDialog : Window
             if (_hotkey != _controller.CurrentHotkey) Pages.SelectedIndex = 3;
             ErrorText.Text = _controller.Status;
             ErrorText.Visibility = Visibility.Visible;
-            return;
+            return false;
         }
 
         var wantAutoStart = AutoStartBox.IsChecked == true;
@@ -265,10 +277,10 @@ public partial class SettingsDialog : Window
             {
                 ErrorText.Text = $"快捷键与底栏设置已保存。设置开机自启失败。{exception.Message}";
                 ErrorText.Visibility = Visibility.Visible;
-                return;
+                return false;
             }
         }
 
-        DialogResult = true;
+        return true;
     }
 }

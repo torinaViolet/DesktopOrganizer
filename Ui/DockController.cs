@@ -42,6 +42,7 @@ internal sealed partial class DockController : IDisposable
     private readonly DockStore _store;
     private readonly ShellIcons _icons = new();
     private readonly GlobalHotkey _hotkey = new();
+    private readonly DesktopIcons _desktopIcons = new();
     private readonly HashSet<string> _launching = new(StringComparer.Ordinal);
     private readonly HashSet<UninstallOption> _uninstalling = [];
     private readonly List<FileSystemWatcher> _watchers = [];
@@ -126,6 +127,30 @@ internal sealed partial class DockController : IDisposable
         _ = RefreshAsync(initial: initial);
         InstallDirectoryWatchers();
         _layer.Start();
+        if (Settings.HideDesktopIcons) _ = HideIconsAfterLoginAsync();
+    }
+
+    private async Task HideIconsAfterLoginAsync()
+    {
+        // Explorer and startup applications can be launched concurrently at sign-in.
+        for (var i = 0; i < 6; i++)
+        {
+            await Task.Delay(i == 0 ? 300 : 2000);
+            if (_disposed || !Settings.HideDesktopIcons || TrySetDesktopIcons(true, out _)) return;
+        }
+        SetStatus("暂时无法隐藏 Windows 桌面图标，请在设置中重试。");
+    }
+
+    private bool TrySetDesktopIcons(bool hide, out string? error)
+    {
+        error = null;
+        try { _desktopIcons.Apply(hide); return true; }
+        catch (Exception ex) when (ex is ExternalException or InvalidCastException or InvalidOperationException
+            or UnauthorizedAccessException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            error = $"无法切换 Windows 桌面图标。{ex.Message}";
+            return false;
+        }
     }
 
     private int DesiredDockWidth()
@@ -343,12 +368,20 @@ internal sealed partial class DockController : IDisposable
 
     public bool UpdateSettings(DockSettings next, string status, bool verifyHotkey = false)
     {
+        var oldHide = Settings.HideDesktopIcons;
+        var toggleIcons = _started && next.HideDesktopIcons != oldHide;
+        if (toggleIcons && !TrySetDesktopIcons(next.HideDesktopIcons, out var error))
+        {
+            SetStatus(error!);
+            return false;
+        }
         bool Persist() => Save(_state with { Settings = next }, notify: false);
         string? warning = null;
         var checkHotkey = verifyHotkey || next.Hotkey != _state.Settings.Hotkey;
         var saved = checkHotkey ? _hotkey.TryRegister(next.Hotkey, out warning, Persist) : Persist();
         if (!saved)
         {
+            if (toggleIcons) TrySetDesktopIcons(oldHide, out _);
             if (warning is not null)
                 SetStatus(warning);
             return false;
@@ -374,15 +407,20 @@ internal sealed partial class DockController : IDisposable
             _layer.Update();
     }
 
-    public void OpenSettings()
+    internal GitHubUpdates Updates { get; } = new();
+    internal event Action<VerifiedInstaller>? InstallRequested;
+
+    public void OpenSettings(bool updates = false)
     {
-        if (_disposed)
+        if (_disposed || Panel.DialogDepth != 0)
             return;
 
         var dialog = new SettingsDialog(this) { Owner = VisiblePanel() };
         if (dialog.Owner is null)
             dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        WithDialog(dialog.ShowDialog);
+        if (updates) dialog.ShowUpdatePage();
+        if (WithDialog(dialog.ShowDialog) == true && !_disposed && dialog.InstallOnClose is { } installer)
+            InstallRequested?.Invoke(installer);
     }
 
     public void ShowPanel(bool pinnedFirst = false)
@@ -709,8 +747,14 @@ internal sealed partial class DockController : IDisposable
         }
         if (app.ManualId is Guid id)
             AddMenuItem(menu, "从所有空间移除收藏…", () => RemovePortableApp(id, card), "\uE738");
-        AddMenuItem(menu, "在当前空间隐藏", () => HideApp(card), "\uE74D")
-            .SetResourceReference(Control.ForegroundProperty, "MenuDanger");
+        if (RecycleItem.Source(app, _store.DesktopPath) is { } source)
+        {
+            var recycle = AddMenuItem(menu, DockStore.IsAnyShortcut(source) ? "将桌面快捷方式移入回收站…" : "移入回收站…",
+                () => _ = RecycleAsync([app.Key]), "\uE74D");
+            recycle.IsEnabled = !Archiving;
+            recycle.SetResourceReference(Control.ForegroundProperty, "MenuDanger");
+        }
+        AddMenuItem(menu, "在当前空间隐藏", () => HideApp(card), "\uED1A");
     }
 
     private void Rename(AppCard card)
@@ -956,6 +1000,7 @@ internal sealed partial class DockController : IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        TrySetDesktopIcons(false, out _);
         MenuLifetime.Dismiss();
         _watchDebounce.Stop();
         foreach (var watcher in _watchers)

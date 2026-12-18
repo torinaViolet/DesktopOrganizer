@@ -24,6 +24,7 @@ public partial class App : Application
     private Forms.NotifyIcon? _tray;
     private Drawing.Icon? _trayIcon;
     private DockController? _controller;
+    private readonly CancellationTokenSource _lifetime = new();
     private bool _ownsInstance;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -89,7 +90,10 @@ public partial class App : Application
                     Dispatcher.InvokeAsync(() => ShowTrayMenu(controller));
             };
 
+            _tray.BalloonTipClicked += (_, _) => Dispatcher.InvokeAsync(() => controller.OpenSettings(updates: true));
+            controller.InstallRequested += InstallUpdate;
             controller.Start(initial);
+            _ = WatchUpdatesAsync(controller, _lifetime.Token);
             if (!silent)
                 controller.ShowPanel();
         }
@@ -99,6 +103,53 @@ public partial class App : Application
             MessageBox.Show($"桌面收纳无法启动。\n\n{exception.Message}", "桌面收纳", MessageBoxButton.OK, MessageBoxImage.Error);
             Quit(1);
         }
+    }
+
+    private async Task WatchUpdatesAsync(DockController controller, CancellationToken cancellation)
+    {
+        Version? notified = null;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(8), cancellation);
+            while (!cancellation.IsCancellationRequested)
+            {
+                if (controller.Settings.CheckForUpdates)
+                {
+                    try
+                    {
+                        var release = await controller.Updates.CheckAsync(cancellation);
+                        if (release != null && release.Version != notified && !cancellation.IsCancellationRequested
+                            && controller.Settings.CheckForUpdates)
+                        {
+                            _tray?.ShowBalloonTip(6000, $"桌面收纳 {release.Version} 已发布",
+                                "点击查看更新并下载离线安装包。", Forms.ToolTipIcon.Info);
+                            notified = release.Version;
+                        }
+                    }
+                    catch (Exception ex) when (GitHubUpdates.IsExpectedError(ex) || ex is Win32Exception)
+                    {
+                        // Background checks are best effort. The manual check reports connection errors.
+                    }
+                }
+                await Task.Delay(TimeSpan.FromDays(1), cancellation);
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+    }
+
+    private void InstallUpdate(VerifiedInstaller installer)
+    {
+        if (_controller is not { Archiving: false }) return;
+        try
+        {
+            installer.Start();
+        }
+        catch (Exception ex) when (GitHubUpdates.IsExpectedError(ex) || ex is Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show($"无法启动安装程序。\n\n{ex.Message}", "桌面收纳", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Quit();
     }
 
     private static Drawing.Icon? LoadTrayIcon()
@@ -132,6 +183,7 @@ public partial class App : Application
         AddTrayItem(menu, "刷新应用列表与图标", "\uE72C", () => _ = controller.RefreshAsync(report: true));
         controller.AddDockStyles(menu);
         AddTrayItem(menu, "设置…", "\uE713", () => controller.OpenSettings());
+        AddTrayItem(menu, "检查更新…", "\uE895", () => controller.OpenSettings(updates: true));
 
         var autoStartItem = AddTrayItem(menu, "开机自启动", null, () => ToggleAutoStart());
         autoStartItem.IsCheckable = true;
@@ -195,6 +247,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
         DispatcherUnhandledException -= OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
         SystemTheme.Detach();

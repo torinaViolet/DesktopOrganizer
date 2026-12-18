@@ -37,6 +37,8 @@ internal sealed record DockSettings
     }
     public bool DockWave { get; init; } = true;
     public bool RunningDots { get; init; } = true;
+    public bool HideDesktopIcons { get; init; }
+    public bool CheckForUpdates { get; init; } = true;
     public bool Motion { get; init; } = true;
     public string Hotkey { get; init; } = "Alt+Space";
     public int MaxPinned { get; init; } = 8;
