@@ -5,13 +5,21 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Windows runner image
+        type: choice
+        default: windows-2022
+        options:
+          - windows-2022
+          - windows-2025
 
 permissions:
   contents: read
 
 jobs:
   build-and-check:
-    runs-on: windows-2025
+    runs-on: ${{ inputs.runner || 'windows-2022' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,7 +32,13 @@ jobs:
         run: dotnet build DesktopOrganizer.slnx -c Release -warnaserror
       - name: Run checks with an isolated profile
         run: |
+          $started = Get-Date
           dotnet run --project Tests/DesktopOrganizer.Tests.csproj -c Release --no-build
           if ($LASTEXITCODE -ne 0) {
-            throw ('DesktopOrganizer.Tests exited with code {0} (0x{0:X8})' -f $LASTEXITCODE)
+            $code = $LASTEXITCODE
+            $filter = @{ LogName='Application'; ProviderName='Application Error'; Id=1000; StartTime=$started }
+            Get-WinEvent -FilterHashtable $filter -ErrorAction SilentlyContinue |
+              Where-Object { $_.Properties[0].Value -eq 'DesktopOrganizer.Tests.exe' } |
+              ForEach-Object { Write-Host "Faulting module $($_.Properties[3].Value)" }
+            throw ('DesktopOrganizer.Tests exited with code {0} (0x{0:X8})' -f $code)
           }

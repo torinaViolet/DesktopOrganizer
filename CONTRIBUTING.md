@@ -13,6 +13,8 @@ dotnet run --project Tests/DesktopOrganizer.Tests.csproj -c Release --no-build
 
 这两步与 [Windows 工作流](.github/workflows/windows.yml) 一致。测试项目有自己的 [Main 入口](Tests/Program.cs)，通过 `dotnet run` 执行。末尾显示 `Passed … checks.` 且退出码为 0 表示通过。修改代码后请先重新构建。
 
+自动检查使用 `windows-2022`。在 GitHub Actions 手动运行 Windows 工作流时，也可以选择 `windows-2025` 对照测试。[首次在 2025 镜像上复测](https://github.com/torinaViolet/DesktopOrganizer/actions/runs/50293780648)时，测试程序在输出全部通过后以 `0xC000000D` 退出。工作流会把非零退出码判为失败。
+
 基础检查把配置和模拟桌面放进测试输出目录下的 `profiles`，覆盖配置迁移、缓存、搜索、文件操作、撤销和 WPF 布局。
 
 ## 调试
