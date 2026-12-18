@@ -59,10 +59,20 @@ internal static partial class Program
                 return args.Contains("--windows") ? Performance(path, args.Contains("--cold")) :
                     CatalogPerformance(path, args.Contains("--cold"));
             }
-            Profiles(root);
-            CacheChecks(root);
-            Favorites(root);
-            DesktopChecks(root, args.Contains("--windows"));
+            var index = Array.IndexOf(args, "--suite");
+            var suite = index < 0 ? "all" : args.ElementAtOrDefault(index + 1);
+            if (suite is not ("all" or "desktop" or "launcher"))
+                throw new ArgumentException("Expected --suite desktop, launcher or all.");
+
+            if (suite != "desktop")
+            {
+                Profiles(root);
+                CacheChecks(root);
+                Favorites(root);
+            }
+            if (suite != "launcher") DesktopChecks(root, args.Contains("--windows"));
+            if (suite == "desktop") return 0;
+
             using var controller = CreateController(root);
             UninstallChecks(controller, args.Contains("--windows"));
             Search(controller);
