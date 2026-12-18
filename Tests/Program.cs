@@ -35,12 +35,20 @@ internal static partial class Program
     public static int Main(string[] args)
     {
         if (args is ["--mock-uninstall", ..]) return args is ["--mock-uninstall", "示例 程序", "A&B"] ? 38 : 39;
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        // Let WPF close the remaining test windows and its dispatcher before reporting success.
+        app.Startup += (_, _) => app.Shutdown(RunChecks(app, args));
+        var exitCode = app.Run();
+        if (exitCode == 0 && _count > 0) Console.WriteLine($"Passed {_count} checks.");
+        return exitCode;
+    }
+
+    private static int RunChecks(Application app, string[] args)
+    {
         try
         {
-            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Resources.MergedDictionaries.Add(new ResourceDictionary
                 { Source = new Uri("/DesktopOrganizer;component/Ui/Controls.xaml", UriKind.Relative) });
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             SystemTheme.Attach(app, new());
             var root = Path.Combine(AppContext.BaseDirectory, "profiles", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
@@ -70,14 +78,16 @@ internal static partial class Program
                 Catalog(root);
                 CatalogRefreshChecks(root);
             }
-            SystemTheme.Detach();
-            Console.WriteLine($"Passed {_count} checks.");
             return 0;
         }
         catch (Exception e)
         {
             Console.Error.WriteLine(e);
             return 1;
+        }
+        finally
+        {
+            SystemTheme.Detach();
         }
     }
 

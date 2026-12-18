@@ -23,4 +23,8 @@ jobs:
       - name: Build app and checks
         run: dotnet build DesktopOrganizer.slnx -c Release -warnaserror
       - name: Run checks with an isolated profile
-        run: dotnet run --project Tests/DesktopOrganizer.Tests.csproj -c Release --no-build
+        run: |
+          dotnet run --project Tests/DesktopOrganizer.Tests.csproj -c Release --no-build
+          if ($LASTEXITCODE -ne 0) {
+            throw ('DesktopOrganizer.Tests exited with code {0} (0x{0:X8})' -f $LASTEXITCODE)
+          }
