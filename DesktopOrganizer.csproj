@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <Version>2.6.2</Version>
+    <Product>桌面收纳</Product>
+    <Description>Windows 桌面文件收纳、应用启动台与快捷底栏</Description>
+    <Authors>torinaViolet</Authors>
+    <Copyright>Copyright © 2026 torinaViolet</Copyright>
+    <RepositoryUrl>https://github.com/torinaViolet/DesktopOrganizer</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <ApplicationIcon>Assets\Organizer.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Tests/**/*.cs" />
+    <InternalsVisibleTo Include="DesktopOrganizer.Tests" />
+    <Resource Include="Assets\Organizer.ico" />
+  </ItemGroup>
+</Project>

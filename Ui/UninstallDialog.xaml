@@ -1,0 +1,44 @@
+<Window x:Class="DesktopOrganizer.Ui.UninstallDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="卸载应用" Style="{StaticResource PanelDialog}" Width="456" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" Loaded="LoadedDialog">
+    <Border x:Name="RootCard" BorderBrush="{DynamicResource Outline}" BorderThickness="1">
+        <StackPanel Margin="23,19,23,21">
+            <Grid Background="Transparent" MouseLeftButtonDown="HeaderDown">
+                <TextBlock Text="卸载应用" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Button Content="&#xE8BB;" Style="{StaticResource CaptionButton}" HorizontalAlignment="Right"
+                        AutomationProperties.Name="关闭" IsCancel="True"/>
+            </Grid>
+            <Grid Margin="1,19,0,17">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Grid Height="46" Width="46" VerticalAlignment="Center">
+                    <TextBlock x:Name="Fallback" FontFamily="{StaticResource IconFont}" FontSize="28"
+                               Foreground="{DynamicResource Accent}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <Image x:Name="AppIcon" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="13,0,0,0">
+                    <TextBlock x:Name="Product" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="68"/>
+                    <TextBlock x:Name="Details" Margin="0,3,0,0" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Grid>
+            <Border Background="{DynamicResource Field}" Padding="14,12" CornerRadius="10"
+                    BorderBrush="{DynamicResource Hairline}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="Method" Foreground="{DynamicResource Accent}" FontWeight="SemiBold"/>
+                    <ScrollViewer MaxHeight="88" Margin="0,5,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <TextBlock x:Name="Destination" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12.5"/>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+            <TextBlock Margin="1,14,0,22" TextWrapping="Wrap" LineHeight="21"
+                       Text="继续后可能立即卸载应用。若只想收起图标，请取消并选择「在当前空间隐藏」。"/>
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button x:Name="CancelButton" Content="取消" IsCancel="True" IsDefault="True"
+                        Style="{StaticResource ButtonBase}" MinWidth="80" Margin="0,0,9,0"/>
+                <Button x:Name="ConfirmButton" Content="继续卸载" Click="Confirm" Style="{StaticResource ButtonBase}"
+                        Foreground="{DynamicResource MenuDanger}" MinWidth="94"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

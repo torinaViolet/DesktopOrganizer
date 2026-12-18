@@ -1,0 +1,50 @@
+<Window x:Class="DesktopOrganizer.Ui.FolderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:DesktopOrganizer.Ui"
+        Width="660" Height="460" WindowStartupLocation="CenterOwner" WindowStyle="None"
+        ResizeMode="NoResize" Background="#222C40" ShowInTaskbar="False" Topmost="True"
+        FontFamily="{StaticResource InterfaceFont}" Foreground="{DynamicResource Ink}" UseLayoutRounding="True"
+        AllowDrop="True" DragOver="FolderOver" Drop="FolderDrop" PreviewKeyDown="FolderKeys" Loaded="FolderLoaded">
+    <Border x:Name="RootCard" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Background="{DynamicResource FolderWash}" CornerRadius="8">
+        <Grid Margin="20,14,18,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Margin="0,0,0,10">
+                <Border Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="HeaderDown">
+                    <TextBlock x:Name="FolderTitle" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" Margin="84,0" TextTrimming="CharacterEllipsis"
+                               TextOptions.TextFormattingMode="Display" />
+                </Border>
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="&#xE8AC;" Style="{StaticResource GlassIconButton}" Width="32" Height="32" Click="Rename"
+                            ToolTip="重命名文件夹" AutomationProperties.Name="重命名文件夹" Margin="0,0,2,0" />
+                    <Button Content="&#xE8BB;" Style="{StaticResource GlassIconButton}" Width="32" Height="32" Click="CloseFolder"
+                            ToolTip="关闭文件夹" AutomationProperties.Name="关闭文件夹" />
+                </StackPanel>
+            </Grid>
+            <DockPanel Grid.Row="1" x:Name="FilterBanner" Margin="0,0,0,8" Visibility="Collapsed">
+                <Button DockPanel.Dock="Right" Content="显示全部" Style="{StaticResource ButtonBase}"
+                        FontSize="11" Padding="8,3" Click="ExpandAll" />
+                <TextBlock x:Name="FilterSummary" Foreground="{DynamicResource Muted}" FontSize="12" VerticalAlignment="Center" />
+            </DockPanel>
+            <ScrollViewer Grid.Row="2" x:Name="FolderArea" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Background="Transparent">
+                <ItemsControl x:Name="Members" VerticalAlignment="Top" AutomationProperties.Name="文件夹内的应用">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:LauncherTile Host="{Binding Owner, RelativeSource={RelativeSource AncestorType=ui:FolderWindow}}"
+                                             Margin="0,0,5,6" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</Window>

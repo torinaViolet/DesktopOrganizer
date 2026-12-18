@@ -1,0 +1,163 @@
+<UserControl x:Class="DesktopOrganizer.Ui.LauncherTile"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AllowDrop="True" DragOver="TileOver" DragLeave="TileLeave" Drop="TileDrop"
+             DataContextChanged="ItemChanged" Loaded="TileLoaded" Unloaded="TileUnloaded" UseLayoutRounding="True">
+
+    <Grid x:Name="TileSurface" Height="{DynamicResource TileHeight}" RenderTransformOrigin="0.5,0.42">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <!-- TileScale: arrival animations; PressScale: tactile press feedback. -->
+                <ScaleTransform x:Name="TileScale" />
+                <ScaleTransform x:Name="PressScale" />
+            </TransformGroup>
+        </Grid.RenderTransform>
+        <Border x:Name="SelectionMarker" BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" Background="{DynamicResource AccentSoft}"
+                CornerRadius="18" Visibility="Collapsed" IsHitTestVisible="False" />
+
+        <!-- Grows behind the icon while another app hovers over its center: "release to make a folder". -->
+        <Border x:Name="MergePlate" Width="88" Height="88" CornerRadius="24" Margin="0,6,0,0"
+                VerticalAlignment="Top" HorizontalAlignment="Center" Background="{DynamicResource Raised}"
+                BorderBrush="{DynamicResource Outline}" BorderThickness="1" Opacity="0" IsHitTestVisible="False"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="MergePlateScale" ScaleX="0.6" ScaleY="0.6" />
+            </Border.RenderTransform>
+        </Border>
+
+        <Button x:Name="OpenTile" Style="{StaticResource TileButton}" Click="Open"
+                ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" ContextMenuOpening="TileMenu"
+                PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="DragApp"
+                PreviewMouseLeftButtonUp="ReleasePress" MouseLeave="ReleasePress" LostMouseCapture="ReleasePress">
+            <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="{DynamicResource MarkHeight}" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid x:Name="SingleAppMark" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform x:Name="AppIconScale" />
+                    </Grid.RenderTransform>
+                    <Border CornerRadius="16" Background="{DynamicResource Outline}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, ElementName=TileIcon}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock FontFamily="{StaticResource IconFont}" Text="{Binding FallbackGlyph}" FontSize="26"
+                                   Foreground="{DynamicResource Ink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Image x:Name="TileIcon" Loaded="LoadIcon" DataContextChanged="IconChanged" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Grid>
+                <Border x:Name="FolderMark" Width="{DynamicResource FolderSize}" Height="{DynamicResource FolderSize}" CornerRadius="20" Visibility="Collapsed"
+                        BorderThickness="1" BorderBrush="{DynamicResource Outline}" Background="{DynamicResource Raised}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="FolderMarkScale" />
+                    </Border.RenderTransform>
+                </Border>
+                <TextBlock Grid.Row="1" Text="{Binding Name}" TextWrapping="Wrap" LineHeight="17" MaxHeight="34" LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Ink}"
+                           FontSize="13.5" TextAlignment="Center" Margin="2,2,2,0" />
+            </Grid>
+        </Button>
+
+        <!-- 2×2 preview sits over the folder plate; each mini icon launches its app directly. -->
+        <Grid x:Name="FolderPreviewHost" Width="56" Height="56" Margin="{DynamicResource PreviewMargin}" Visibility="Collapsed"
+              HorizontalAlignment="Center" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="FolderPreviewScale" />
+            </Grid.RenderTransform>
+            <ItemsControl x:Name="FolderPreview">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl"><ItemsPresenter /></ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="2" Columns="2" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource MiniTileButton}" Width="28" Height="28" ToolTip="{Binding Name}" Click="Open"
+                                AutomationProperties.Name="{Binding Name}" ContextMenuOpening="TileMenu"
+                                PreviewMouseLeftButtonDown="BeginDrag" PreviewMouseMove="DragApp">
+                            <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+                            <Grid Width="22" Height="22">
+                                <TextBlock FontFamily="{StaticResource IconFont}" Text="{Binding FallbackGlyph}" FontSize="13"
+                                           Foreground="{DynamicResource Ink}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Source, ElementName=MiniIcon}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Image x:Name="MiniIcon" Loaded="LoadIcon" DataContextChanged="IconChanged" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border x:Name="FolderOverflowBadge" Width="24" Height="24" CornerRadius="8"
+                    Background="{DynamicResource Outline}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2"
+                    Visibility="Collapsed" IsHitTestVisible="False">
+                <TextBlock x:Name="FolderOverflowText" FontSize="10.5" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Ink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+        </Grid>
+
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="11,8,0,0" CornerRadius="8"
+                Background="{DynamicResource DialogSurface}" Padding="4,2" ToolTip="目标不可用">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMissing}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE7BA;" FontSize="13" Foreground="{DynamicResource MenuDanger}"/>
+        </Border>
+        <Border x:Name="CheckBadge" IsHitTestVisible="False" Visibility="Collapsed" Background="{DynamicResource Field}"
+                BorderBrush="{DynamicResource Accent}" BorderThickness="1" Width="20" Height="20" CornerRadius="10"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,9,0">
+            <TextBlock x:Name="Tick" Foreground="{DynamicResource AccentInk}" FontFamily="{StaticResource IconFont}"
+                       Text="&#xE73E;" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11"/>
+        </Border>
+        <Button x:Name="TileOptions" Content="&#xE712;" HorizontalAlignment="Right" VerticalAlignment="Top" Width="28" Height="28" FontSize="12"
+                Margin="0,4,4,0" Click="MoreActions" ToolTip="更多操作"
+                AutomationProperties.Name="{Binding Name, StringFormat={}{0} 的操作}">
+            <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource GlassIconButton}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, ElementName=TileSurface}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsKeyboardFocusWithin, ElementName=TileSurface}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
+        </Button>
+
+        <Border x:Name="BeforeMarker" Width="4" VerticalAlignment="Stretch" HorizontalAlignment="Left" Margin="-4,14,0,34"
+                Background="{DynamicResource Accent}" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border.Effect><DropShadowEffect Color="White" BlurRadius="10" ShadowDepth="0" Opacity="0.7" /></Border.Effect>
+        </Border>
+        <Border x:Name="AfterMarker" Width="4" VerticalAlignment="Stretch" HorizontalAlignment="Right" Margin="0,14,-4,34"
+                Background="{DynamicResource Accent}" CornerRadius="2" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border.Effect><DropShadowEffect Color="White" BlurRadius="10" ShadowDepth="0" Opacity="0.7" /></Border.Effect>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,50 @@
+# .NET build, test and installer output
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.binlog
+*.nupkg
+*.exe
+*.dll
+*.pdb
+*.msi
+
+# Local editor settings
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+*.pubxml
+*_wpftmp.csproj
+
+# Local Dock profiles, including --data-dir inside a checkout
+dock.json
+dock.json.*.bak
+dock.before-*.json
+dock-*.tmp
+panel.json
+shortcuts/
+dock-scripts/
+dock-shortcuts/
+catalog.dat
+profiles/
+backups/
+
+# Machine-specific files and credentials
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+*.snk
+*.log
+*.lnk
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,372 @@
+<Window x:Class="DesktopOrganizer.Ui.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="桌面收纳设置" Style="{StaticResource PanelDialog}" Width="734" Height="534"
+        WindowStartupLocation="CenterOwner" Loaded="DialogLoaded">
+    <Window.Resources>
+        <Style x:Key="OptionBox" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Field}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="10,0,28,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bg" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Outline}"
+                                                BorderThickness="1" CornerRadius="8">
+                                            <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE70D;" FontSize="11"
+                                                       Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              Margin="10,0,28,0" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                            <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="240" Margin="0,3,0,0"
+                                        Background="{DynamicResource DialogSurface}" BorderBrush="{DynamicResource Outline}" BorderThickness="1"
+                                        CornerRadius="9" Padding="4">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                        <Setter Property="Padding" Value="10,7" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Hover}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Navigation" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Item" CornerRadius="10" Padding="13,11" Background="Transparent">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{TemplateBinding Tag}" FontSize="16" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,11,0"/>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Item" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Margin" Value="0,10,0,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <DockPanel Background="Transparent">
+                            <Border x:Name="Rail" DockPanel.Dock="Right" Width="42" Height="24" CornerRadius="12" Padding="3"
+                                    Background="{DynamicResource Outline}" Margin="12,0,0,0">
+                                <Ellipse x:Name="Knob" Width="18" Height="18" Fill="{DynamicResource Ink}" HorizontalAlignment="Left"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Rail" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource AccentInk}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Rail" Property="Opacity" Value="0.78"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Height="26">
+                            <Border Background="{DynamicResource Outline}" CornerRadius="2" Height="4" VerticalAlignment="Center"/>
+                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge">
+                                        <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="4" Background="{DynamicResource Accent}" CornerRadius="2"/></Grid></ControlTemplate></RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="18" Height="18" Cursor="Hand">
+                                        <Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse StrokeThickness="3" Fill="{DynamicResource Accent}" Stroke="{DynamicResource Field}"/></ControlTemplate></Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource ScrollPage}"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="13" Background="{DynamicResource Hover}" BorderBrush="{DynamicResource Hairline}" BorderThickness="1.5" Padding="7">
+                            <StackPanel>
+                                <Border Height="67" CornerRadius="8" Background="{TemplateBinding Background}" Padding="8">
+                                    <Grid>
+                                        <Border CornerRadius="5" Height="7" Width="51" Background="#77FFFFFF" VerticalAlignment="Top"/>
+                                        <UniformGrid Columns="4" Rows="1" VerticalAlignment="Center" Margin="0,6,0,0" Width="84" Height="16">
+                                            <Border Margin="3,0" Background="#78BDFF" CornerRadius="4"/>
+                                            <Border Margin="3,0" Background="#AC8DFF" CornerRadius="4"/>
+                                            <Border Margin="3,0" Background="#F1AE67" CornerRadius="4"/>
+                                            <Border Margin="3,0" Background="#58CBBF" CornerRadius="4"/>
+                                        </UniformGrid>
+                                        <Border CornerRadius="4" Height="6" Width="66" Background="#66FFFFFF" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                </Border>
+                                <ContentPresenter HorizontalAlignment="Center" Margin="0,6,0,1"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="{DynamicResource Selected}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,2,0,8"/>
+        </Style>
+        <Style x:Key="Note" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="20"/>
+        </Style>
+    </Window.Resources>
+    <Border x:Name="RootCard" BorderBrush="{DynamicResource Outline}" BorderThickness="1">
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="176"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource Sidebar}" Padding="14,24,14,16" MouseLeftButtonDown="HeaderDown">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="设置" Margin="13,0,0,20" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="VersionLabel" DockPanel.Dock="Bottom" Margin="12,0,0,7" Foreground="{DynamicResource Subtle}" FontSize="12"/>
+                    <ListBox x:Name="Pages" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource Navigation}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" FontSize="14" AutomationProperties.Name="设置分类"
+                             SelectionChanged="PageChanged" SelectedIndex="0">
+                        <ListBoxItem Tag="&#xE790;" Content="外观"/>
+                        <ListBoxItem Tag="&#xECAA;" Content="桌面底栏"/>
+                        <ListBoxItem Tag="&#xE8A9;" Content="启动台"/>
+                        <ListBoxItem Tag="&#xE765;" Content="快捷键"/>
+                        <ListBoxItem Tag="&#xE713;" Content="常规"/>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+            <Grid Grid.Column="1" Margin="28,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="76"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="72"/>
+                </Grid.RowDefinitions>
+                <Border Background="Transparent" MouseLeftButtonDown="HeaderDown">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="&#xE8BB;" IsCancel="True" ToolTip="取消并关闭" AutomationProperties.Name="关闭"
+                                Style="{StaticResource GlassIconButton}"/>
+                        <TextBlock Text="{Binding SelectedItem.Content, ElementName=Pages}" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <ScrollViewer x:Name="OptionsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid x:Name="Sections" Margin="1,0,6,8">
+                        <StackPanel>
+                            <TextBlock Text="应用主题" Style="{StaticResource Label}"/>
+                            <UniformGrid Columns="3" Rows="1" Margin="0,0,0,14">
+                                <RadioButton x:Name="Dark" Content="深色玻璃" GroupName="Theme" Margin="0,0,6,0">
+                                    <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#425E91"/><GradientStop Color="#182039" Offset="1"/></LinearGradientBrush></RadioButton.Background>
+                                </RadioButton>
+                                <RadioButton x:Name="Light" Content="浅色玻璃" GroupName="Theme" Margin="4,0">
+                                    <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#DEEFFF"/><GradientStop Color="#A6C2E7" Offset="1"/></LinearGradientBrush></RadioButton.Background>
+                                </RadioButton>
+                                <RadioButton x:Name="FollowSystem" Content="跟随系统" GroupName="Theme" Margin="6,0,0,0">
+                                    <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#DCEBFF"/><GradientStop Color="#B5CEF0" Offset="0.50"/><GradientStop Color="#344B78" Offset="0.50"/><GradientStop Color="#152136" Offset="1"/></LinearGradientBrush></RadioButton.Background>
+                                </RadioButton>
+                            </UniformGrid>
+                            <TextBlock Text="底栏外观" Style="{StaticResource Label}"/>
+                            <ListBox x:Name="DockStylePicker" AutomationProperties.Name="底栏外观" Background="{DynamicResource Hover}"
+                                     BorderThickness="0" Padding="3" Margin="0,0,0,6" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                                <ListBox.Template>
+                                    <ControlTemplate TargetType="ListBox">
+                                        <Border CornerRadius="12" Padding="4" Background="{TemplateBinding Background}"><ItemsPresenter/></Border>
+                                    </ControlTemplate>
+                                </ListBox.Template>
+                                <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" Columns="4"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Option" Background="Transparent" CornerRadius="9" Padding="3,8" BorderThickness="1" BorderBrush="Transparent">
+                                                        <ContentPresenter HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Option" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Option" Property="Background" Value="{DynamicResource Field}"/>
+                                                            <Setter TargetName="Option" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+                            <CheckBox x:Name="Motion" Content="界面动画"/>
+                            <TextBlock Text="关闭时会减少开合、缩放和悬停动效。系统关闭动画时会自动停用。" Style="{StaticResource Note}"/>
+                            <Border Height="1" Background="{DynamicResource Hairline}" Margin="0,22,0,14"/>
+                            <TextBlock Text="可以单独设置底栏颜色。更改即时预览，取消后恢复原设置。" Style="{StaticResource Note}"/>
+                        </StackPanel>
+                        <StackPanel Visibility="Collapsed">
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="48"/><RowDefinition Height="48"/></Grid.RowDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="底栏外观" FontWeight="SemiBold"/>
+                                <ComboBox x:Name="DockStyleBox" Grid.Column="1" Style="{StaticResource OptionBox}" AutomationProperties.Name="底栏外观"
+                                          SelectedIndex="{Binding SelectedIndex, ElementName=DockStylePicker, Mode=TwoWay}"/>
+                                <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="显示方式" FontWeight="SemiBold"/>
+                                <ComboBox x:Name="DockModeBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource OptionBox}" DisplayMemberPath="Label" AutomationProperties.Name="显示方式"/>
+                                <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="显示屏幕" FontWeight="SemiBold"/>
+                                <ComboBox x:Name="MonitorBox" Grid.Row="2" Grid.Column="1" Style="{StaticResource OptionBox}" DisplayMemberPath="Label" AutomationProperties.Name="显示屏幕"/>
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="左侧固定项目上限" Style="{StaticResource Label}"/>
+                                <TextBlock x:Name="MaxPinnedLabel" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <Slider x:Name="MaxPinnedSlider" Minimum="1" Maximum="16" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
+                                    ValueChanged="SliderChanged" Margin="0,0,0,10" AutomationProperties.Name="固定项目上限"/>
+                            <Grid>
+                                <TextBlock Text="右侧最近或常用项目" Style="{StaticResource Label}"/>
+                                <TextBlock x:Name="MaxRecentLabel" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <Slider x:Name="MaxRecentSlider" Minimum="0" Maximum="8" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
+                                    ValueChanged="SliderChanged" AutomationProperties.Name="动态项目数"/>
+                            <CheckBox x:Name="Wave" Content="悬停时带动相邻图标"/>
+                            <CheckBox x:Name="Running" Content="为有可见窗口的桌面应用显示运行指示点"/>
+                        </StackPanel>
+                        <StackPanel Visibility="Collapsed">
+                            <TextBlock Text="图标与间距" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="DensityBox" Style="{StaticResource OptionBox}" AutomationProperties.Name="网格密度" Margin="0,0,0,8"/>
+                            <TextBlock Text="每行的项目数量随窗口宽度调整。长名称最多显示两行。" Style="{StaticResource Note}" Margin="0,0,0,18"/>
+                            <CheckBox x:Name="PinPanelBox" Content="固定启动台"/>
+                            <TextBlock Text="切换到其他窗口时，启动台会退到后面并保持打开。" Style="{StaticResource Note}"/>
+                            <Border Height="1" Background="{DynamicResource Hairline}" Margin="0,24,0,18"/>
+                            <TextBlock Text="快速整理" Style="{StaticResource Label}"/>
+                            <TextBlock Text="按住 Ctrl 点击项目可多选。拖到图标中间即可合并为文件夹，拖到两侧可调整顺序。布局只影响当前工作空间。" Style="{StaticResource Note}"/>
+                        </StackPanel>
+                        <StackPanel Visibility="Collapsed">
+            <TextBlock Text="全局呼出快捷键" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Margin="0,0,0,6" />
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="HotkeyBox" Style="{StaticResource Input}" Height="34" IsReadOnly="True"
+                         Cursor="Hand" PreviewKeyDown="CaptureHotkey" GotFocus="HotkeyFocused" LostFocus="HotkeyUnfocused"
+                         AutomationProperties.Name="全局快捷键录制框" />
+                <Button Grid.Column="1" Content="默认" Style="{StaticResource ButtonBase}" Margin="7,0,0,0"
+                        Padding="11,5" Click="DefaultHotkey" ToolTip="恢复为 Alt+Space" />
+                <Button Grid.Column="2" Content="禁用" Style="{StaticResource ButtonBase}" Margin="6,0,0,0"
+                        Padding="11,5" Click="ClearHotkey" ToolTip="禁用全局快捷键" />
+            </Grid>
+            <TextBlock x:Name="HotkeyHint" Foreground="{DynamicResource Muted}" FontSize="11.5" Margin="1,0,0,14"
+                       Text="点击输入框后直接按下组合键（需包含 Ctrl / Alt / Shift / Win 之一）" />
+                            <Border Height="1" Background="{DynamicResource Hairline}" Margin="0,10,0,14"/>
+                            <TextBlock Text="启动台内" Style="{StaticResource Label}"/>
+                            <Grid Margin="0,6"><TextBlock Text="全局搜索"/><TextBlock Text="Ctrl + F" HorizontalAlignment="Right" Foreground="{DynamicResource Accent}"/></Grid>
+                            <Grid Margin="0,6"><TextBlock Text="切换分类"/><TextBlock Text="Ctrl + Tab" HorizontalAlignment="Right" Foreground="{DynamicResource Accent}"/></Grid>
+                            <Grid Margin="0,6"><TextBlock Text="全选当前分类"/><TextBlock Text="Ctrl + A" HorizontalAlignment="Right" Foreground="{DynamicResource Accent}"/></Grid>
+                            <Grid Margin="0,6"><TextBlock Text="撤销上一次整理"/><TextBlock Text="Ctrl + Z" HorizontalAlignment="Right" Foreground="{DynamicResource Accent}"/></Grid>
+                            <Grid Margin="0,6"><TextBlock Text="退出多选、清空搜索或关闭"/><TextBlock Text="Esc" HorizontalAlignment="Right" Foreground="{DynamicResource Accent}"/></Grid>
+                            <TextBlock Text="各工作空间的切换快捷键可在启动台左上角单独设置。" Style="{StaticResource Note}" Margin="0,15,0,0"/>
+                        </StackPanel>
+                        <StackPanel Visibility="Collapsed">
+                            <CheckBox x:Name="AutoStartBox" Content="登录 Windows 时自动启动"/>
+                            <TextBlock Text="启动时显示底栏和托盘图标，启动台保持收起。" Style="{StaticResource Note}"/>
+                            <Border Height="1" Background="{DynamicResource Hairline}" Margin="0,24,0,18"/>
+                            <TextBlock Text="本地数据" Style="{StaticResource Label}"/>
+                            <TextBlock Text="在这台设备上保存布局、收藏、使用记录和脚本。隐藏项目不会删除磁盘上的文件。" Style="{StaticResource Note}"/>
+                            <Button Style="{StaticResource ButtonBase}" Content="打开数据目录" Click="ShowDirectory" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+                <TextBlock x:Name="ErrorText" Grid.Row="2" Foreground="{DynamicResource MenuDanger}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Hairline}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Button Content="取消" Style="{StaticResource ButtonBase}" IsCancel="True" Margin="0,0,9,0" MinWidth="78"/>
+                        <Button Content="保存" Style="{StaticResource AccentButton}" IsDefault="True" Click="Save" MinWidth="78"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,38 @@
+<Window x:Class="DesktopOrganizer.Ui.FilePreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource PanelDialog}" Width="754" Height="576" Title="快速预览"
+        WindowStartupLocation="CenterOwner" PreviewKeyDown="PreviewKeys" Loaded="WindowLoaded">
+    <Border x:Name="RootCard" BorderBrush="{DynamicResource Outline}" BorderThickness="1" Padding="20,16">
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Background="Transparent" MouseLeftButtonDown="HeaderDown">
+                <Button Content="&#xE8BB;" Style="{StaticResource CaptionButton}" DockPanel.Dock="Right"
+                        AutomationProperties.Name="关闭" IsCancel="True" Margin="10,0,0,0"/>
+                <StackPanel>
+                    <TextBlock x:Name="FileName" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="Details" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" Text="正在读取…"/>
+                </StackPanel>
+            </DockPanel>
+            <Border Grid.Row="1" Margin="0,16,0,14" Background="{DynamicResource Field}" CornerRadius="12" Padding="10">
+                <Grid>
+                    <Image x:Name="Picture" RenderOptions.BitmapScalingMode="HighQuality" Stretch="Uniform" StretchDirection="DownOnly"/>
+                    <TextBox x:Name="Excerpt" IsReadOnly="True" Visibility="Collapsed" TextWrapping="Wrap" BorderThickness="0"
+                             Background="Transparent" Foreground="{DynamicResource Ink}" VerticalScrollBarVisibility="Auto"
+                             Padding="9,6" FontSize="15" AutomationProperties.Name="内容预览"/>
+                    <TextBlock x:Name="Message" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" HorizontalAlignment="Center"
+                               TextWrapping="Wrap" TextAlignment="Center" Text="正在生成预览…"/>
+                </Grid>
+            </Border>
+            <Grid Grid.Row="2">
+                <TextBlock Text="空格或 Esc 关闭" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                <StackPanel x:Name="Paging" Orientation="Horizontal" HorizontalAlignment="Center" Visibility="Collapsed">
+                    <Button x:Name="Previous" Style="{StaticResource CaptionButton}" Click="PreviousPage" Content="&#xE76B;" AutomationProperties.Name="上一页"/>
+                    <TextBlock x:Name="PageCounter" VerticalAlignment="Center" Margin="10,0"/>
+                    <Button x:Name="Next" Style="{StaticResource CaptionButton}" Click="NextPage" Content="&#xE76C;" AutomationProperties.Name="下一页"/>
+                </StackPanel>
+                <Button Content="打开原件" HorizontalAlignment="Right" Click="OpenOriginal" Style="{StaticResource AccentButton}" MinWidth="92"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

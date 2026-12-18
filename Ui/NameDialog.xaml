@@ -1,0 +1,22 @@
+<Window x:Class="DesktopOrganizer.Ui.NameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource PanelDialog}" Width="332" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        Loaded="DialogLoaded" ContentRendered="FocusName">
+    <Border x:Name="RootCard" BorderBrush="{DynamicResource Outline}" BorderThickness="1">
+        <StackPanel Margin="17">
+            <Border Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="HeaderDown">
+                <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                           FontSize="19" FontWeight="SemiBold" />
+            </Border>
+            <TextBox x:Name="NameField" Style="{StaticResource Input}" Height="34" Margin="0,12,0,0"
+                     AutomationProperties.Name="名称" />
+            <TextBlock x:Name="ValidationText" Margin="1,6,0,0" Foreground="{DynamicResource MenuDanger}"
+                       Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+            <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="取消" Style="{StaticResource ButtonBase}" IsCancel="True" Margin="0,0,7,0" MinWidth="62" />
+                <Button Content="确定" Style="{StaticResource AccentButton}" IsDefault="True" Click="Accept" MinWidth="62" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
